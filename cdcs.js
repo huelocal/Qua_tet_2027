@@ -39,7 +39,12 @@ function renderForm() {
           <input type="checkbox" id="f_c3" /> Có áp dụng Tiêu chí 3
         </label>
       </div>
-      <div class="form-group"><label>Tiêu chí đặc biệt khó khăn</label><input id="f_special" placeholder="Tiêu chí đặc biệt khó khăn" /></div>
+      <div class="form-group">
+        <label>Tiêu chí đặc biệt khó khăn</label>
+        <label style="display:flex; align-items:center; gap:8px; font-weight:normal; cursor:pointer; padding-top:6px;">
+          <input type="checkbox" id="f_special" /> Có áp dụng Tiêu chí đặc biệt khó khăn
+        </label>
+      </div>
       <div class="form-group"><label>Hoàn cảnh gia đình *</label><input id="f_note" required placeholder="Đối tượng và tiêu chí quy định tại Công văn hướng dẫn, hoàn cảnh ghi cụ thể, không ghi chung chung" /></div>
     `;
   } else {
@@ -95,7 +100,7 @@ async function handleAddRecord(e) {
       criteria1: Boolean(document.getElementById('f_c1') && document.getElementById('f_c1').checked),
       criteria2: Boolean(document.getElementById('f_c2') && document.getElementById('f_c2').checked),
       criteria3: Boolean(document.getElementById('f_c3') && document.getElementById('f_c3').checked),
-      specialCriteria: document.getElementById('f_special').value.trim(),
+      specialCriteria: Boolean(document.getElementById('f_special') && document.getElementById('f_special').checked),
       note: document.getElementById('f_note').value.trim(),
       createdBy: currentUser.username
     };
@@ -183,7 +188,7 @@ function renderTable() {
         <td>${escapeHtml(formatCriteriaDisplay(r.criteria1))}</td>
         <td>${escapeHtml(formatCriteriaDisplay(r.criteria2))}</td>
         <td>${escapeHtml(formatCriteriaDisplay(r.criteria3))}</td>
-        <td>${escapeHtml(r.specialCriteria || '-')}</td>
+        <td>${escapeHtml(formatCriteriaDisplay(r.specialCriteria))}</td>
         <td>${escapeHtml(r.note || '-')}</td>
         <td>${isDup ? '<span class="badge badge-dup">⚠ Trùng lặp</span>' : '<span class="badge badge-ok">Hợp lệ</span>'}</td>
         <td><button type="button" class="btn-danger" onclick="deleteRecord('${r.id}')">Xóa</button></td>
@@ -266,7 +271,7 @@ function handleImportExcel(e) {
             criteria1: isCriteriaChecked(r['Tiêu chí 1']),
             criteria2: isCriteriaChecked(r['Tiêu chí 2']),
             criteria3: isCriteriaChecked(r['Tiêu chí 3']),
-            specialCriteria: String(r['Tiêu chí đặc biệt khó khăn'] || '').trim(),
+            specialCriteria: isCriteriaChecked(r['Tiêu chí đặc biệt khó khăn']),
             note: String(r['Hoàn cảnh gia đình'] || '').trim(),
             createdBy: currentUser.username
           });
@@ -314,7 +319,7 @@ function exportExcel() {
         'Tiêu chí 1': isCriteriaChecked(r.criteria1) ? 'Có' : '',
         'Tiêu chí 2': isCriteriaChecked(r.criteria2) ? 'Có' : '',
         'Tiêu chí 3': isCriteriaChecked(r.criteria3) ? 'Có' : '',
-        'Tiêu chí đặc biệt khó khăn': r.specialCriteria || '',
+        'Tiêu chí đặc biệt khó khăn': isCriteriaChecked(r.specialCriteria) ? 'Có' : '',
         'Hoàn cảnh gia đình': r.note || ''
       }))
     : rows;
