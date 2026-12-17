@@ -1,6 +1,7 @@
 let currentUser = null;
 let db = { gift: [], trip: [] };
 let currentTab = 'gift';
+let editingRecordId = null;
 
 function switchTab(tab, btn) {
   currentTab = tab;
@@ -117,6 +118,137 @@ function getGiftDuplicateCounts() {
   return counts;
 }
 
+async function saveUpdatedRecordFB(tab, id, updatedData) {
+  if (typeof updateRecordFB === 'function') {
+    return await updateRecordFB(tab, id, updatedData);
+  }
+  if (typeof firebase !== 'undefined' && firebase.database) {
+    await firebase.database().ref(`${tab}/${id}`).update(updatedData);
+    return;
+  }
+  await addRecordFB(tab, updatedData);
+  await deleteRecordFB(tab, id);
+}
+
+function openEditRecord(id) {
+  const list = db[currentTab] || [];
+  const item = list.find(r => String(r.id) === String(id));
+  const fieldsEl = document.getElementById('editFormFields');
+  const modalEl = document.getElementById('editModal');
+  const titleEl = document.getElementById('editModalTitle');
+  const msgEl = document.getElementById('editMsg');
+  if (!item || !fieldsEl || !modalEl) return;
+
+  editingRecordId = item.id;
+  if (msgEl) msgEl.innerText = '';
+
+  if (currentTab === 'gift') {
+    if (titleEl) titleEl.innerText = 'Sửa hồ sơ: Quà đoàn viên khó khăn';
+    fieldsEl.innerHTML = `
+      <div class="form-group"><label>Họ và tên *</label><input id="e_name" required value="${escapeHtml(item.name || '')}" /></div>
+      <div class="form-group"><label>Đơn vị *</label><input id="e_unit" value="${escapeHtml(item.unit || currentUser.unit)}" readonly /></div>
+      <div class="form-group"><label>Số tài khoản của cá nhân đoàn viên, tên ngân hàng *</label><input id="e_bank" required value="${escapeHtml(item.bank || '')}" /></div>
+      <div class="form-group">
+        <label>Tiêu chí 1</label>
+        <label style="display:flex; align-items:center; gap:8px; font-weight:normal; cursor:pointer; padding-top:6px;">
+          <input type="checkbox" id="e_c1" ${isCriteriaChecked(item.criteria1) ? 'checked' : ''} /> Có áp dụng Tiêu chí 1
+        </label>
+      </div>
+      <div class="form-group">
+        <label>Tiêu chí 2</label>
+        <label style="display:flex; align-items:center; gap:8px; font-weight:normal; cursor:pointer; padding-top:6px;">
+          <input type="checkbox" id="e_c2" ${isCriteriaChecked(item.criteria2) ? 'checked' : ''} /> Có áp dụng Tiêu chí 2
+        </label>
+      </div>
+      <div class="form-group">
+        <label>Tiêu chí 3</label>
+        <label style="display:flex; align-items:center; gap:8px; font-weight:normal; cursor:pointer; padding-top:6px;">
+          <input type="checkbox" id="e_c3" ${isCriteriaChecked(item.criteria3) ? 'checked' : ''} /> Có áp dụng Tiêu chí 3
+        </label>
+      </div>
+      <div class="form-group">
+        <label>Tiêu chí đặc biệt khó khăn</label>
+        <label style="display:flex; align-items:center; gap:8px; font-weight:normal; cursor:pointer; padding-top:6px;">
+          <input type="checkbox" id="e_special" ${isCriteriaChecked(item.specialCriteria) ? 'checked' : ''} /> Có áp dụng Tiêu chí đặc biệt khó khăn
+        </label>
+      </div>
+      <div class="form-group"><label>Hoàn cảnh gia đình *</label><input id="e_note" required value="${escapeHtml(item.note || '')}" /></div>
+    `;
+  } else {
+    if (titleEl) titleEl.innerText = 'Sửa hồ sơ: Chuyến tàu, xe Công đoàn';
+    fieldsEl.innerHTML = `
+      <div class="form-group"><label>Họ và tên *</label><input id="e_name" required value="${escapeHtml(item.name || '')}" /></div>
+      <div class="form-group"><label>Ngày sinh *</label><input id="e_dob" type="date" required value="${escapeHtml(item.dob || '')}" /></div>
+      <div class="form-group"><label>Số CCCD *</label><input id="e_cccd" required value="${escapeHtml(item.cccd || '')}" /></div>
+      <div class="form-group"><label>Số điện thoại *</label><input id="e_phone" required value="${escapeHtml(item.phone || '')}" /></div>
+      <div class="form-group"><label>Người thân đi cùng</label><input id="e_relative" value="${escapeHtml(item.relative || '')}" /></div>
+      <div class="form-group"><label>Hành trình / Điểm đến *</label><input id="e_route" required value="${escapeHtml(item.route || '')}" /></div>
+      <div class="form-group"><label>Điểm đón trung chuyển</label><input id="e_pickup" value="${escapeHtml(item.pickup || '')}" /></div>
+      <div class="form-group"><label>Thời gian khởi hành</label><input id="e_time" type="datetime-local" value="${escapeHtml(item.time || '')}" /></div>
+    `;
+  }
+
+  modalEl.style.display = 'flex';
+}
+
+function closeEditModal() {
+  editingRecordId = null;
+  const modalEl = document.getElementById('editModal');
+  if (modalEl) modalEl.style.display = 'none';
+}
+
+async function submitEditRecord(e) {
+  e.preventDefault();
+  if (!currentUser || !editingRecordId) return;
+
+  const msgEl = document.getElementById('editMsg');
+  const existing = (db[currentTab] || []).find(r => String(r.id) === String(editingRecordId)) || {};
+  const parent = getActiveParentInfo();
+
+  const updated = currentTab === 'gift'
+    ? {
+        name: document.getElementById('e_name').value.trim(),
+        unit: document.getElementById('e_unit') ? document.getElementById('e_unit').value.trim() : currentUser.unit,
+        bank: document.getElementById('e_bank').value.trim(),
+        criteria1: Boolean(document.getElementById('e_c1') && document.getElementById('e_c1').checked),
+        criteria2: Boolean(document.getElementById('e_c2') && document.getElementById('e_c2').checked),
+        criteria3: Boolean(document.getElementById('e_c3') && document.getElementById('e_c3').checked),
+        specialCriteria: Boolean(document.getElementById('e_special') && document.getElementById('e_special').checked),
+        note: document.getElementById('e_note').value.trim(),
+        createdBy: existing.createdBy || currentUser.username,
+        parentId: (parent && parent.username) || existing.parentId || '',
+        parentName: (parent && parent.fullName) || existing.parentName || ''
+      }
+    : {
+        name: document.getElementById('e_name').value.trim(),
+        dob: document.getElementById('e_dob').value,
+        cccd: document.getElementById('e_cccd').value.trim(),
+        unit: existing.unit || currentUser.unit,
+        createdBy: existing.createdBy || currentUser.username,
+        parentId: (parent && parent.username) || existing.parentId || '',
+        parentName: (parent && parent.fullName) || existing.parentName || '',
+        phone: document.getElementById('e_phone').value.trim(),
+        relative: document.getElementById('e_relative').value.trim(),
+        route: document.getElementById('e_route').value.trim(),
+        pickup: document.getElementById('e_pickup').value.trim(),
+        time: document.getElementById('e_time').value
+      };
+
+  try {
+    await saveUpdatedRecordFB(currentTab, editingRecordId, updated);
+    if (!firebase || !firebase.database) {
+      db[currentTab] = (db[currentTab] || []).map(r =>
+        String(r.id) === String(editingRecordId) ? { ...r, ...updated } : r
+      );
+      renderAll();
+    }
+    closeEditModal();
+  } catch (err) {
+    if (msgEl) msgEl.innerText = 'Lỗi cập nhật: ' + err.message;
+    else alert('Lỗi cập nhật: ' + err.message);
+  }
+}
+
 async function handleAddRecord(e) {
   e.preventDefault();
   if (!currentUser) return;
@@ -211,7 +343,7 @@ function renderTable() {
         <th>Tiêu chí đặc biệt khó khăn</th>
         <th>Hoàn cảnh gia đình</th>
         <th>Trạng thái</th>
-        <th></th>
+        <th>Thao tác</th>
       </tr>
     `;
     body.innerHTML = rows.map((r, i) => {
@@ -227,12 +359,15 @@ function renderTable() {
         <td>${escapeHtml(formatCriteriaDisplay(r.specialCriteria))}</td>
         <td>${escapeHtml(r.note || '-')}</td>
         <td>${isDup ? '<span class="badge badge-dup">⚠ Trùng lặp</span>' : '<span class="badge badge-ok">Hợp lệ</span>'}</td>
-        <td><button type="button" class="btn-danger" onclick="deleteRecord('${r.id}')">Xóa</button></td>
+        <td style="white-space:nowrap; display:flex; gap:6px;">
+          <button type="button" class="btn-outline" onclick="openEditRecord('${r.id}')">Sửa</button>
+          <button type="button" class="btn-danger" onclick="deleteRecord('${r.id}')">Xóa</button>
+        </td>
       </tr>`;
     }).join('') || '<tr><td colspan="11" style="text-align:center;color:#64748b;">Chưa có dữ liệu</td></tr>';
   } else {
     const dupCounts = getDuplicateCounts(db);
-    head.innerHTML = `<tr><th>STT</th><th>Họ và tên</th><th>Ngày sinh</th><th>CCCD</th><th>SĐT</th><th>Người thân</th><th>Hành trình</th><th>Điểm đón</th><th>Trạng thái</th><th></th></tr>`;
+    head.innerHTML = `<tr><th>STT</th><th>Họ và tên</th><th>Ngày sinh</th><th>CCCD</th><th>SĐT</th><th>Người thân</th><th>Hành trình</th><th>Điểm đón</th><th>Trạng thái</th><th>Thao tác</th></tr>`;
     body.innerHTML = rows.map((r, i) => {
       const isDup = dupCounts[dupKey(r)] > 1;
       return `<tr class="${isDup ? 'dup-row' : ''}">
@@ -245,7 +380,10 @@ function renderTable() {
         <td>${escapeHtml(r.route || '-')}</td>
         <td>${escapeHtml(r.pickup || '-')}</td>
         <td>${isDup ? '<span class="badge badge-dup">⚠ Trùng lặp</span>' : '<span class="badge badge-ok">Hợp lệ</span>'}</td>
-        <td><button type="button" class="btn-danger" onclick="deleteRecord('${r.id}')">Xóa</button></td>
+        <td style="white-space:nowrap; display:flex; gap:6px;">
+          <button type="button" class="btn-outline" onclick="openEditRecord('${r.id}')">Sửa</button>
+          <button type="button" class="btn-danger" onclick="deleteRecord('${r.id}')">Xóa</button>
+        </td>
       </tr>`;
     }).join('') || '<tr><td colspan="10" style="text-align:center;color:#64748b;">Chưa có dữ liệu</td></tr>';
   }
