@@ -104,6 +104,19 @@
       </div>
     </div>
   </div>
+  <div id="editModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.5); z-index:999; align-items:center; justify-content:center; padding:16px;">
+    <div class="card" style="width:100%; max-width:560px; max-height:90vh; overflow-y:auto; margin:0;">
+      <h3 id="editModalTitle" style="margin-top:0;">Sửa thông tin hồ sơ</h3>
+      <form id="editRecordForm" onsubmit="submitEditRecord(event)">
+        <div class="form-grid" id="editFormFields"></div>
+        <div id="editMsg" style="font-size:13px; color:#dc2626; margin-top:8px;"></div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+          <button type="button" class="btn-exit" onclick="closeEditModal()">Hủy</button>
+          <button type="submit" class="btn-primary">Lưu thay đổi</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <div id="pwdModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.5); z-index:999; align-items:center; justify-content:center; padding:16px;">
     <div class="card" style="width:100%; max-width:420px; margin:0;">
