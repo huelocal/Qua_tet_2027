@@ -39,7 +39,7 @@
         <div class="value" id="statDup">0</div>
       </div>
       <div class="stat-card success">
-        <div class="label">Đơn vị đã nộp dữ liệu</div>
+        <div class="label">TK con đã nộp qua TK mẹ</div>
         <div class="value" id="statUnits">0 / 499</div>
       </div>
     </div>
@@ -52,7 +52,10 @@
     <div class="card">
       <div class="toolbar">
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <input type="text" id="searchInput" placeholder="Tìm theo tên, CCCD, đơn vị..." oninput="renderTable()" />
+          <input type="text" id="searchInput" placeholder="Tìm theo tên, CCCD, đơn vị, TK mẹ..." oninput="renderTable()" />
+          <select id="parentFilter" onchange="renderTable()">
+            <option value="ALL">Tất cả Tài khoản mẹ</option>
+          </select>
           <select id="statusFilter" onchange="renderTable()">
             <option value="ALL">Tất cả trạng thái</option>
             <option value="DUP">Chỉ xem trùng lặp</option>
@@ -75,57 +78,57 @@
   <script src="data.js"></script>
   <script src="thanhpho.js"></script>
   <div id="pwdModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.5); z-index:999; align-items:center; justify-content:center; padding:16px;">
-  <div class="card" style="width:100%; max-width:420px; margin:0;">
-    <h3 style="margin-top:0;">Đổi mật khẩu tài khoản</h3>
-    <div style="display:flex; flex-direction:column; gap:10px;">
-      <input type="password" id="oldPwdInput" placeholder="Mật khẩu hiện tại" />
-      <input type="password" id="newPwdInput" placeholder="Mật khẩu mới (tối thiểu 6 ký tự)" />
-      <input type="password" id="confirmPwdInput" placeholder="Nhập lại mật khẩu mới" />
-      <div id="pwdMsg" style="font-size:13px; color:#dc2626;"></div>
-      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
-        <button type="button" class="btn-exit" onclick="closeChangePasswordModal()">Hủy</button>
-        <button type="button" class="btn-success" onclick="submitChangePassword()">Lưu mật khẩu</button>
+    <div class="card" style="width:100%; max-width:420px; margin:0;">
+      <h3 style="margin-top:0;">Đổi mật khẩu tài khoản</h3>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <input type="password" id="oldPwdInput" placeholder="Mật khẩu hiện tại" />
+        <input type="password" id="newPwdInput" placeholder="Mật khẩu mới (tối thiểu 6 ký tự)" />
+        <input type="password" id="confirmPwdInput" placeholder="Nhập lại mật khẩu mới" />
+        <div id="pwdMsg" style="font-size:13px; color:#dc2626;"></div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+          <button type="button" class="btn-exit" onclick="closeChangePasswordModal()">Hủy</button>
+          <button type="button" class="btn-success" onclick="submitChangePassword()">Lưu mật khẩu</button>
+        </div>
       </div>
     </div>
   </div>
-</div>
 
-<script>
-  function openChangePasswordModal() {
-    document.getElementById('oldPwdInput').value = '';
-    document.getElementById('newPwdInput').value = '';
-    document.getElementById('confirmPwdInput').value = '';
-    document.getElementById('pwdMsg').innerText = '';
-    document.getElementById('pwdModal').style.display = 'flex';
-  }
-
-  function closeChangePasswordModal() {
-    document.getElementById('pwdModal').style.display = 'none';
-  }
-
-  async function submitChangePassword() {
-    const oldPwd = document.getElementById('oldPwdInput').value;
-    const newPwd = document.getElementById('newPwdInput').value;
-    const confirmPwd = document.getElementById('confirmPwdInput').value;
-    const msgEl = document.getElementById('pwdMsg');
-
-    if (newPwd !== confirmPwd) {
-      msgEl.style.color = '#dc2626';
-      msgEl.innerText = 'Mật khẩu nhập lại không khớp.';
-      return;
+  <script>
+    function openChangePasswordModal() {
+      document.getElementById('oldPwdInput').value = '';
+      document.getElementById('newPwdInput').value = '';
+      document.getElementById('confirmPwdInput').value = '';
+      document.getElementById('pwdMsg').innerText = '';
+      document.getElementById('pwdModal').style.display = 'flex';
     }
 
-    const sessionUser = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
-    if (!sessionUser) return;
-
-    const res = await changeAccountPasswordFB(sessionUser.username, oldPwd, newPwd);
-    msgEl.style.color = res.ok ? '#059669' : '#dc2626';
-    msgEl.innerText = res.message;
-
-    if (res.ok) {
-      setTimeout(() => closeChangePasswordModal(), 800);
+    function closeChangePasswordModal() {
+      document.getElementById('pwdModal').style.display = 'none';
     }
-  }
-</script>
+
+    async function submitChangePassword() {
+      const oldPwd = document.getElementById('oldPwdInput').value;
+      const newPwd = document.getElementById('newPwdInput').value;
+      const confirmPwd = document.getElementById('confirmPwdInput').value;
+      const msgEl = document.getElementById('pwdMsg');
+
+      if (newPwd !== confirmPwd) {
+        msgEl.style.color = '#dc2626';
+        msgEl.innerText = 'Mật khẩu nhập lại không khớp.';
+        return;
+      }
+
+      const sessionUser = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+      if (!sessionUser) return;
+
+      const res = await changeAccountPasswordFB(sessionUser.username, oldPwd, newPwd);
+      msgEl.style.color = res.ok ? '#059669' : '#dc2626';
+      msgEl.innerText = res.message;
+
+      if (res.ok) {
+        setTimeout(() => closeChangePasswordModal(), 800);
+      }
+    }
+  </script>
 </body>
 </html>
