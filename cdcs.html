@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cổng CĐCS - CHĂM LO TẾT HUẾ 2027</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <header>
+    <div class="header-left">
+      <img src="logo-hue.png" alt="Logo Công đoàn TP. Huế" class="header-logo" />
+      <div>
+        <div class="top-badge">PHÂN QUYỀN CÔNG ĐOÀN CƠ SỞ • TP. HUẾ</div>
+        <h1 id="unitHeading">Cổng Cán bộ CĐCS</h1>
+        <p>Kê khai danh sách • Tải Excel hàng loạt • Cảnh báo trùng lặp • Xuất tờ trình</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="user-pill" id="userBadge">Tài khoản</span>
+      <button type="button" class="btn-exit" onclick="logoutSystem()">Thoát</button>
+      <button type="button" class="btn-exit" onclick="openChangePasswordModal()">Đổi mật khẩu</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="card" id="parentSelectorCard" style="margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+  <div>
+    <strong>Cơ Sở quản lý:</strong>
+    <span id="currentParentLabel" style="color:#0f766e; font-weight:600;">Chưa chọn</span>
+  </div>
+  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+    <select id="selectParentAccount" onchange="handleSelectParentAccount(this.value)">
+      <option value="">-- Chọn tài khoản Cơ sở --</option>
+    </select>
+    <span id="parentSaveStatus" style="font-size:13px;"></span>
+  </div>
+</div>
+
+<script>
+  (function initChildParentSelector() {
+    const selectEl = document.getElementById('selectParentAccount');
+    const labelEl = document.getElementById('currentParentLabel');
+    if (!selectEl || typeof PARENT_ACCOUNTS === 'undefined') return;
+
+    PARENT_ACCOUNTS.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.username;
+      opt.textContent = p.fullName;
+      selectEl.appendChild(opt);
+    });
+
+    function syncUI() {
+      const sess = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+      if (!sess) return;
+      const linked = getChildSelectedParent(sess.username);
+      selectEl.value = linked ? linked.username : '';
+      labelEl.innerText = linked ? linked.fullName : 'Chưa chọn';
+    }
+
+    subscribeParentAssignments(syncUI);
+    syncUI();
+  })();
+
+  async function handleSelectParentAccount(parentUsername) {
+    const statusEl = document.getElementById('parentSaveStatus');
+    const labelEl = document.getElementById('currentParentLabel');
+    const sess = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+    if (!sess) return;
+
+    const res = await setChildParentFB(sess.username, parentUsername);
+    if (statusEl) {
+      statusEl.style.color = res.ok ? '#059669' : '#dc2626';
+      statusEl.innerText = res.ok ? 'Đã lưu' : res.message;
+    }
+    if (res.ok && labelEl && res.parent) {
+      labelEl.innerText = res.parent.fullName;
+    }
+  }
+</script>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="label">Quà khó khăn (Đơn vị)</div>
+        <div class="value" id="statGift">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Đăng ký Tàu, xe (Đơn vị)</div>
+        <div class="value" id="statTrip">0</div>
+      </div>
+      <div class="stat-card danger">
+        <div class="label">Cảnh báo trùng lặp</div>
+        <div class="value" id="statDup">0</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" onclick="switchTab('gift', this)">1. Quà đoàn viên khó khăn</button>
+      <button type="button" class="tab-btn" onclick="switchTab('trip', this)">2. Chuyến tàu, xe Công đoàn</button>
+    </div>
+
+    <div class="card">
+      <h2 id="formTitle">Kê khai danh sách: Quà đoàn viên khó khăn</h2>
+      <form id="recordForm" onsubmit="handleAddRecord(event)">
+        <div class="form-grid" id="formFields"></div>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">+ Lưu hồ sơ</button>
+          <button type="button" class="btn-outline" onclick="downloadTemplate()">📥 Tải file Excel mẫu</button>
+          <label class="btn-outline btn-label">
+            📤 Tải danh sách từ Excel
+            <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleImportExcel(event)" />
+          </label>
+          <button type="button" class="btn-success" onclick="exportExcel()">📊 Xuất Excel đơn vị</button>
+          <button type="button" class="btn-outline" onclick="openReportModal()">📄 Xuất Tờ trình</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <h2 style="margin:0;">Danh sách đã kê khai</h2>
+        <input type="text" id="searchInput" placeholder="Tìm theo tên, CCCD..." oninput="renderTable()" />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="reportModal">
+    <div class="modal-content">
+      <div class="report-header">
+        <div><strong>LIÊN ĐOÀN LAO ĐỘNG THÀNH PHỐ HUẾ</strong></div>
+        <div id="reportUnitName">Đơn vị: ...</div>
+        <h3>TỜ TRÌNH ĐỀ NGHỊ HỖ TRỢ CHĂM LO TẾT ĐINH MÙI 2027</h3>
+        <div id="reportDate" style="font-size:13px; color:#64748b;"></div>
+      </div>
+      <div id="reportBody" style="line-height:1.6; font-size:14px;"></div>
+      <div class="no-print" style="margin-top:20px; text-align:right; display:flex; gap:10px; justify-content:flex-end;">
+        <button type="button" class="btn-outline" onclick="closeReportModal()">Đóng</button>
+        <button type="button" class="btn-primary" onclick="window.print()">🖨️ In / Lưu PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="data.js"></script>
+  <script src="cdcs.js"></script>
+  <div id="pwdModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.5); z-index:999; align-items:center; justify-content:center; padding:16px;">
+  <div class="card" style="width:100%; max-width:420px; margin:0;">
+    <h3 style="margin-top:0;">Đổi mật khẩu tài khoản</h3>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <input type="password" id="oldPwdInput" placeholder="Mật khẩu hiện tại" />
+      <input type="password" id="newPwdInput" placeholder="Mật khẩu mới (tối thiểu 6 ký tự)" />
+      <input type="password" id="confirmPwdInput" placeholder="Nhập lại mật khẩu mới" />
+      <div id="pwdMsg" style="font-size:13px; color:#dc2626;"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+        <button type="button" class="btn-exit" onclick="closeChangePasswordModal()">Hủy</button>
+        <button type="button" class="btn-success" onclick="submitChangePassword()">Lưu mật khẩu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function openChangePasswordModal() {
+    document.getElementById('oldPwdInput').value = '';
+    document.getElementById('newPwdInput').value = '';
+    document.getElementById('confirmPwdInput').value = '';
+    document.getElementById('pwdMsg').innerText = '';
+    document.getElementById('pwdModal').style.display = 'flex';
+  }
+
+  function closeChangePasswordModal() {
+    document.getElementById('pwdModal').style.display = 'none';
+  }
+
+  async function submitChangePassword() {
+    const oldPwd = document.getElementById('oldPwdInput').value;
+    const newPwd = document.getElementById('newPwdInput').value;
+    const confirmPwd = document.getElementById('confirmPwdInput').value;
+    const msgEl = document.getElementById('pwdMsg');
+
+    if (newPwd !== confirmPwd) {
+      msgEl.style.color = '#dc2626';
+      msgEl.innerText = 'Mật khẩu nhập lại không khớp.';
+      return;
+    }
+
+    const sessionUser = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+    if (!sessionUser) return;
+
+    const res = await changeAccountPasswordFB(sessionUser.username, oldPwd, newPwd);
+    msgEl.style.color = res.ok ? '#059669' : '#dc2626';
+    msgEl.innerText = res.message;
+
+    if (res.ok) {
+      setTimeout(() => closeChangePasswordModal(), 800);
+    }
+  }
+</script>
+</body>
+</html>

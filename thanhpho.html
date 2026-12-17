@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cổng Thành phố - CHĂM LO TẾT HUẾ 2027</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <header>
+    <div class="header-left">
+      <img src="logo-hue.png" alt="Logo Công đoàn TP. Huế" class="header-logo" />
+      <div>
+        <div class="top-badge">PHÂN QUYỀN CẤP THÀNH PHỐ • TP. HUẾ</div>
+        <h1>Trung tâm Điều hành LĐLĐ TP. Huế</h1>
+        <p>Theo dõi tiến độ toàn hệ thống • Đối soát trùng lặp • Xuất báo cáo tổng hợp</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="user-pill" id="userBadge">Tài khoản</span>
+      <button type="button" class="btn-exit" onclick="logoutSystem()">Thoát</button>
+      <button type="button" class="btn-exit" onclick="openChangePasswordModal()">Đổi mật khẩu</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="label">Tổng hồ sơ Quà khó khăn</div>
+        <div class="value" id="statGift">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Tổng đăng ký Tàu, xe Tết</div>
+        <div class="value" id="statTrip">0</div>
+      </div>
+      <div class="stat-card danger">
+        <div class="label">Tổng cảnh báo trùng lặp</div>
+        <div class="value" id="statDup">0</div>
+      </div>
+      <div class="stat-card success">
+        <div class="label">Đơn vị đã nộp dữ liệu</div>
+        <div class="value" id="statUnits">0 / 499</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" onclick="switchTab('gift', this)">1. Tổng hợp Quà khó khăn</button>
+      <button type="button" class="tab-btn" onclick="switchTab('trip', this)">2. Tổng hợp Tàu, xe Công đoàn</button>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <input type="text" id="searchInput" placeholder="Tìm theo tên, CCCD, đơn vị..." oninput="renderTable()" />
+          <select id="statusFilter" onchange="renderTable()">
+            <option value="ALL">Tất cả trạng thái</option>
+            <option value="DUP">Chỉ xem trùng lặp</option>
+            <option value="OK">Chỉ xem hợp lệ</option>
+          </select>
+        </div>
+        <button type="button" class="btn-success" onclick="exportAllExcel()">📊 Xuất Excel tổng hợp toàn TP</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="data.js"></script>
+  <script src="thanhpho.js"></script>
+  <div id="pwdModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.5); z-index:999; align-items:center; justify-content:center; padding:16px;">
+  <div class="card" style="width:100%; max-width:420px; margin:0;">
+    <h3 style="margin-top:0;">Đổi mật khẩu tài khoản</h3>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <input type="password" id="oldPwdInput" placeholder="Mật khẩu hiện tại" />
+      <input type="password" id="newPwdInput" placeholder="Mật khẩu mới (tối thiểu 6 ký tự)" />
+      <input type="password" id="confirmPwdInput" placeholder="Nhập lại mật khẩu mới" />
+      <div id="pwdMsg" style="font-size:13px; color:#dc2626;"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+        <button type="button" class="btn-exit" onclick="closeChangePasswordModal()">Hủy</button>
+        <button type="button" class="btn-success" onclick="submitChangePassword()">Lưu mật khẩu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function openChangePasswordModal() {
+    document.getElementById('oldPwdInput').value = '';
+    document.getElementById('newPwdInput').value = '';
+    document.getElementById('confirmPwdInput').value = '';
+    document.getElementById('pwdMsg').innerText = '';
+    document.getElementById('pwdModal').style.display = 'flex';
+  }
+
+  function closeChangePasswordModal() {
+    document.getElementById('pwdModal').style.display = 'none';
+  }
+
+  async function submitChangePassword() {
+    const oldPwd = document.getElementById('oldPwdInput').value;
+    const newPwd = document.getElementById('newPwdInput').value;
+    const confirmPwd = document.getElementById('confirmPwdInput').value;
+    const msgEl = document.getElementById('pwdMsg');
+
+    if (newPwd !== confirmPwd) {
+      msgEl.style.color = '#dc2626';
+      msgEl.innerText = 'Mật khẩu nhập lại không khớp.';
+      return;
+    }
+
+    const sessionUser = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+    if (!sessionUser) return;
+
+    const res = await changeAccountPasswordFB(sessionUser.username, oldPwd, newPwd);
+    msgEl.style.color = res.ok ? '#059669' : '#dc2626';
+    msgEl.innerText = res.message;
+
+    if (res.ok) {
+      setTimeout(() => closeChangePasswordModal(), 800);
+    }
+  }
+</script>
+</body>
+</html>

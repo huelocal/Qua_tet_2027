@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đăng nhập - CHĂM LO TẾT HUẾ 2027</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="login-page">
+  <div class="login-box">
+    <div class="login-brand">
+      <img src="logo-hue.png" alt="Logo Công đoàn TP. Huế" class="brand-logo" />
+      <div class="brand-tag">LIÊN ĐOÀN LAO ĐỘNG TP. HUẾ</div>
+      <h1>CHĂM LO TẾT 2027</h1>
+      <p>Nhập mã định danh và mật khẩu để đăng nhập</p>
+    </div>
+
+    <form id="loginForm" onsubmit="handleLogin(event)">
+      <div class="field">
+        <label for="loginId">Mã định danh</label>
+        <input id="loginId" type="text" required placeholder="Nhập mã định danh" autocomplete="username" />
+      </div>
+      <div class="field">
+        <label for="loginPass">Mật khẩu</label>
+        <input id="loginPass" type="password" required placeholder="••••••••" autocomplete="current-password" />
+      </div>
+      <button type="submit" class="btn-login-submit">ĐĂNG NHẬP HỆ THỐNG</button>
+      <div class="login-error" id="loginError">Mã định danh hoặc mật khẩu không đúng.</div>
+    </form>
+
+    <div class="login-footer-meta">
+      Quản lý tập trung • Nhập Excel • Cảnh báo trùng lặp CCCD
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="data.js"></script>
+  <script>
+    function handleLogin(e) {
+      e.preventDefault();
+      const idVal = document.getElementById('loginId').value;
+      const passVal = document.getElementById('loginPass').value;
+      const user = authenticateUser(idVal, passVal);
+
+      if (!user) {
+        document.getElementById('loginError').style.display = 'block';
+        return;
+      }
+
+      document.getElementById('loginError').style.display = 'none';
+      if (user.role === 'cdcs') {
+        window.location.replace('cdcs.html');
+      } else if (user.role === 'parent') {
+        window.location.replace('parent.html');
+      } else {
+        window.location.replace('thanhpho.html');
+      }
+    }
+  </script>
+</body>
+</html>

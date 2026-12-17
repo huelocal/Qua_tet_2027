@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cổng Tài Khoản Mẹ - CHĂM LO TẾT HUẾ 2027</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+</head>
+<body>
+  <header>
+    <div class="header-left">
+      <img src="logo-hue.png" alt="Logo Công đoàn TP. Huế" class="header-logo" />
+      <div>
+        <div class="top-badge">PHÂN QUYỀN TÀI KHOẢN MẸ • CHĂM LO TẾT HUẾ 2027</div>
+        <h1 id="parentHeading">Cổng Quản Lý Tài Khoản Mẹ</h1>
+        <p>Theo dõi hồ sơ nộp file của các đơn vị con đã chọn tài khoản mẹ</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="user-pill" id="userBadge">Tài khoản</span>
+      <button type="button" class="btn-exit" onclick="logoutSystem()">Thoát</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="label">Hồ sơ Quà khó khăn</div>
+        <div class="value" id="statGift">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Đăng ký Tàu, xe Tết</div>
+        <div class="value" id="statTrip">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Cảnh báo trùng lặp</div>
+        <div class="value" id="statDup">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">TK con đã liên kết</div>
+        <div class="value" id="statUnits">0</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px;">
+      <strong>Danh sách tài khoản con đã chọn tài khoản mẹ này:</strong>
+      <div id="linkedChildrenList" style="margin-top:6px; color:#334155; font-size:14px;">Đang tải...</div>
+    </div>
+
+    <div class="tabs" style="margin-bottom:12px; display:flex; gap:8px;">
+      <button type="button" class="tab-btn active" onclick="switchTab('gift', this)">1. Nộp file / Hồ sơ Quà khó khăn</button>
+      <button type="button" class="tab-btn" onclick="switchTab('trip', this)">2. Nộp file / Đăng ký Tàu, xe Tết</button>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; gap:10px; justify-content:space-between; flex-wrap:wrap; margin-bottom:12px;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input id="searchInput" type="text" placeholder="Tìm theo tên, CCCD, đơn vị..." oninput="renderAll()" />
+          <select id="statusFilter" onchange="renderAll()">
+            <option value="ALL">Tất cả trạng thái</option>
+            <option value="OK">Hợp lệ</option>
+            <option value="DUP">Trùng lặp</option>
+          </select>
+        </div>
+        <button type="button" class="btn-export" onclick="exportParentExcel()">Xuất Excel đơn vị con</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="parent.js"></script>
+</body>
+</html>
