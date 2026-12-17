@@ -44,7 +44,8 @@ async function handleAddRecord(e) {
     name: document.getElementById('f_name').value.trim(),
     dob: document.getElementById('f_dob').value,
     cccd: document.getElementById('f_cccd').value.trim(),
-    unit: currentUser.unit
+    unit: currentUser.unit,
+    createdBy: currentUser.username
   };
   const record = currentTab === 'gift'
     ? {
@@ -165,7 +166,8 @@ function handleImportExcel(e) {
           name: String(r['Họ và tên'] || '').trim(),
           dob: String(r['Ngày sinh'] || '').trim(),
           cccd: String(r['Số CCCD'] || '').trim(),
-          unit: currentUser.unit
+          unit: currentUser.unit,
+          createdBy: currentUser.username
         };
         if (!base.name || !base.cccd) return;
         if (currentTab === 'gift') {
@@ -228,12 +230,77 @@ function closeReportModal() {
   document.getElementById('reportModal').classList.remove('open');
 }
 
+function initChildParentSelector() {
+  const selectEl = document.getElementById('selectParentAccount');
+  const labelEl = document.getElementById('currentParentLabel');
+  if (!selectEl || !currentUser) return;
+
+  const parents = typeof PARENT_ACCOUNTS !== 'undefined' && Array.isArray(PARENT_ACCOUNTS)
+    ? PARENT_ACCOUNTS
+    : [];
+
+  selectEl.innerHTML = '<option value="">-- Chọn tài khoản Cơ sở --</option>';
+  parents.forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p.username;
+    opt.textContent = p.fullName;
+    selectEl.appendChild(opt);
+  });
+
+  function syncUI() {
+    const linked = typeof getChildSelectedParent === 'function'
+      ? getChildSelectedParent(currentUser.username)
+      : null;
+    selectEl.value = linked ? linked.username : '';
+    if (labelEl) {
+      labelEl.innerText = linked ? linked.fullName : 'Chưa chọn';
+    }
+  }
+
+  if (typeof subscribeParentAssignments === 'function') {
+    subscribeParentAssignments(syncUI);
+  }
+  syncUI();
+}
+
+async function handleSelectParentAccount(parentUsername) {
+  const statusEl = document.getElementById('parentSaveStatus');
+  const labelEl = document.getElementById('currentParentLabel');
+  if (!currentUser) return;
+
+  if (!parentUsername) {
+    if (statusEl) {
+      statusEl.style.color = '#64748b';
+      statusEl.innerText = 'Chưa chọn tài khoản quản lý';
+    }
+    if (labelEl) labelEl.innerText = 'Chưa chọn';
+    return;
+  }
+
+  try {
+    const res = await setChildParentFB(currentUser.username, parentUsername);
+    if (statusEl) {
+      statusEl.style.color = res.ok ? '#059669' : '#dc2626';
+      statusEl.innerText = res.ok ? 'Đã lưu' : res.message;
+    }
+    if (res.ok && labelEl && res.parent) {
+      labelEl.innerText = res.parent.fullName;
+    }
+  } catch (err) {
+    if (statusEl) {
+      statusEl.style.color = '#dc2626';
+      statusEl.innerText = 'Lỗi lưu: ' + err.message;
+    }
+  }
+}
+
 (function initPage() {
   currentUser = requireAuth('cdcs');
   if (!currentUser) return;
   document.getElementById('unitHeading').innerText = currentUser.unit;
   document.getElementById('userBadge').innerText = `${currentUser.username} • ${currentUser.fullName}`;
   renderForm();
+  initChildParentSelector();
   subscribeDB(nextDB => {
     db = nextDB;
     renderAll();
