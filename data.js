@@ -793,15 +793,15 @@ function getDuplicateCounts(db) {
 }
 // ===== PHÂN LUỒNG 9 TÀI KHOẢN MẸ & 499 TÀI KHOẢN CON =====
 const PARENT_ACCOUNTS = [
-  { username: "ME_THUAN_HOA", password: '123456', role: 'parent', fullName: "Công đoàn Phường Thuận Hoá", unit: "Công đoàn Phường Thuận Hoá", group: "CĐ PHƯỜNG THUẬN HÓA" },
-  { username: "ME_PHU_XUAN", password: '123456', role: 'parent', fullName: "Công đoàn Phường Phú Xuân", unit: "Công đoàn Phường Phú Xuân", group: "CĐ PHƯỜNG PHÚ XUÂN" },
-  { username: "ME_AN_CUU", password: '123456', role: 'parent', fullName: "Công đoàn Phường An Cựu", unit: "Công đoàn Phường An Cựu", group: "CĐ PHƯỜNG AN CỰU" },
-  { username: "ME_VY_DA", password: '123456', role: 'parent', fullName: "Công đoàn Phường Vỹ Dạ", unit: "Công đoàn Phường Vỹ Dạ", group: "CĐ PHƯỜNG VỸ DẠ" },
-  { username: "ME_HUONG_TRA", password: '123456', role: 'parent', fullName: "Công đoàn Phường Hương Trà", unit: "Công đoàn Phường Hương Trà", group: "CĐ PHƯỜNG HƯƠNG TRÀ" },
-  { username: "ME_TO_1", password: '123456', role: 'parent', fullName: "Tổ công tác Số 1", unit: "Tổ công tác Số 1", group: "TỔ CÔNG TÁC SỐ 1" },
-  { username: "ME_TO_2", password: '123456', role: 'parent', fullName: "Tổ công tác Số 2", unit: "Tổ công tác Số 2", group: "TỔ CÔNG TÁC SỐ 2" },
-  { username: "ME_TO_3", password: '123456', role: 'parent', fullName: "Tổ công tác Số 3", unit: "Tổ công tác Số 3", group: "TỔ CÔNG TÁC SỐ 3" },
-  { username: "ME_TO_4", password: '123456', role: 'parent', fullName: "Tổ công tác Số 4", unit: "Tổ công tác Số 4", group: "TỔ CÔNG TÁC SỐ 4" }
+  { username: "TK_THUAN_HOA", password: '123456', role: 'parent', fullName: "Công đoàn Phường Thuận Hoá", unit: "Công đoàn Phường Thuận Hoá", group: "CĐ PHƯỜNG THUẬN HÓA" },
+  { username: "TK_PHU_XUAN", password: '123456', role: 'parent', fullName: "Công đoàn Phường Phú Xuân", unit: "Công đoàn Phường Phú Xuân", group: "CĐ PHƯỜNG PHÚ XUÂN" },
+  { username: "TK_AN_CUU", password: '123456', role: 'parent', fullName: "Công đoàn Phường An Cựu", unit: "Công đoàn Phường An Cựu", group: "CĐ PHƯỜNG AN CỰU" },
+  { username: "TK_VY_DA", password: '123456', role: 'parent', fullName: "Công đoàn Phường Vỹ Dạ", unit: "Công đoàn Phường Vỹ Dạ", group: "CĐ PHƯỜNG VỸ DẠ" },
+  { username: "TK_HUONG_TRA", password: '123456', role: 'parent', fullName: "Công đoàn Phường Hương Trà", unit: "Công đoàn Phường Hương Trà", group: "CĐ PHƯỜNG HƯƠNG TRÀ" },
+  { username: "TK_TO_1", password: '123456', role: 'parent', fullName: "Tổ công tác Số 1", unit: "Tổ công tác Số 1", group: "TỔ CÔNG TÁC SỐ 1" },
+  { username: "TK_TO_2", password: '123456', role: 'parent', fullName: "Tổ công tác Số 2", unit: "Tổ công tác Số 2", group: "TỔ CÔNG TÁC SỐ 2" },
+  { username: "TK_TO_3", password: '123456', role: 'parent', fullName: "Tổ công tác Số 3", unit: "Tổ công tác Số 3", group: "TỔ CÔNG TÁC SỐ 3" },
+  { username: "TK_TO_4", password: '123456', role: 'parent', fullName: "Tổ công tác Số 4", unit: "Tổ công tác Số 4", group: "TỔ CÔNG TÁC SỐ 4" }
 ];
 
 // Gộp 9 tài khoản mẹ vào danh sách tài khoản xác thực
