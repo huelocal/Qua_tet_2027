@@ -5,7 +5,7 @@ let currentTab = 'gift';
 function switchTab(tab, btn) {
   currentTab = tab;
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
+  if (btn) btn.classList.add('active');
   renderForm();
   renderAll();
 }
@@ -13,14 +13,34 @@ function switchTab(tab, btn) {
 function renderForm() {
   const title = document.getElementById('formTitle');
   const container = document.getElementById('formFields');
+  if (!title || !container) return;
+
   if (currentTab === 'gift') {
     title.innerText = 'Kê khai danh sách: Quà đoàn viên khó khăn';
     container.innerHTML = `
       <div class="form-group"><label>Họ và tên *</label><input id="f_name" required placeholder="Nguyễn Văn A" /></div>
-      <div class="form-group"><label>Ngày sinh *</label><input id="f_dob" type="date" required /></div>
-      <div class="form-group"><label>Số CCCD *</label><input id="f_cccd" required placeholder="12 số" /></div>
-      <div class="form-group"><label>Hoàn cảnh khó khăn</label><input id="f_note" placeholder="Bệnh hiểm nghèo, thu nhập thấp..." /></div>
-      <div class="form-group"><label>Số tài khoản ngân hàng</label><input id="f_bank" placeholder="STK - Tên ngân hàng" /></div>
+      <div class="form-group"><label>Đơn vị *</label><input id="f_unit" value="${escapeHtml(currentUser ? currentUser.unit : '')}" readonly /></div>
+      <div class="form-group"><label>Số tài khoản của cá nhân đoàn viên, tên ngân hàng *</label><input id="f_bank" required placeholder="STK - Tên ngân hàng" /></div>
+      <div class="form-group">
+        <label>Tiêu chí 1</label>
+        <label style="display:flex; align-items:center; gap:8px; font-weight:normal; cursor:pointer; padding-top:6px;">
+          <input type="checkbox" id="f_c1" /> Có áp dụng Tiêu chí 1
+        </label>
+      </div>
+      <div class="form-group">
+        <label>Tiêu chí 2</label>
+        <label style="display:flex; align-items:center; gap:8px; font-weight:normal; cursor:pointer; padding-top:6px;">
+          <input type="checkbox" id="f_c2" /> Có áp dụng Tiêu chí 2
+        </label>
+      </div>
+      <div class="form-group">
+        <label>Tiêu chí 3</label>
+        <label style="display:flex; align-items:center; gap:8px; font-weight:normal; cursor:pointer; padding-top:6px;">
+          <input type="checkbox" id="f_c3" /> Có áp dụng Tiêu chí 3
+        </label>
+      </div>
+      <div class="form-group"><label>Tiêu chí đặc biệt khó khăn</label><input id="f_special" placeholder="Tiêu chí đặc biệt khó khăn" /></div>
+      <div class="form-group"><label>Hoàn cảnh gia đình *</label><input id="f_note" required placeholder="Đối tượng và tiêu chí quy định tại Công văn hướng dẫn, hoàn cảnh ghi cụ thể, không ghi chung chung" /></div>
     `;
   } else {
     title.innerText = 'Kê khai danh sách: Chuyến tàu, xe Công đoàn';
@@ -37,33 +57,75 @@ function renderForm() {
   }
 }
 
+function isCriteriaChecked(val) {
+  if (typeof val === 'boolean') return val;
+  const s = String(val || '').trim().toLowerCase();
+  return s === 'true' || s === '1' || s === 'x' || s === 'có' || s === 'co' || s === '✓' || s === '✔';
+}
+
+function formatCriteriaDisplay(val) {
+  return isCriteriaChecked(val) ? '✓ Có' : '-';
+}
+
+function getGiftDupKey(r) {
+  const c = (r.cccd || '').trim();
+  const d = (r.dob || '').trim();
+  if (c || d) return `${c}_${d}`;
+  return `${(r.name || '').trim().toLowerCase()}_${(r.bank || '').trim().toLowerCase()}`;
+}
+
+function getGiftDuplicateCounts() {
+  const counts = {};
+  (db.gift || []).forEach(r => {
+    const k = getGiftDupKey(r);
+    if (k && k !== '_') counts[k] = (counts[k] || 0) + 1;
+  });
+  return counts;
+}
+
 async function handleAddRecord(e) {
   e.preventDefault();
   if (!currentUser) return;
-  const base = {
+
+  if (currentTab === 'gift') {
+    const record = {
+      name: document.getElementById('f_name').value.trim(),
+      unit: document.getElementById('f_unit') ? document.getElementById('f_unit').value.trim() : currentUser.unit,
+      bank: document.getElementById('f_bank').value.trim(),
+      criteria1: Boolean(document.getElementById('f_c1') && document.getElementById('f_c1').checked),
+      criteria2: Boolean(document.getElementById('f_c2') && document.getElementById('f_c2').checked),
+      criteria3: Boolean(document.getElementById('f_c3') && document.getElementById('f_c3').checked),
+      specialCriteria: document.getElementById('f_special').value.trim(),
+      note: document.getElementById('f_note').value.trim(),
+      createdBy: currentUser.username
+    };
+    try {
+      await addRecordFB('gift', record);
+      e.target.reset();
+      if (document.getElementById('f_unit')) {
+        document.getElementById('f_unit').value = currentUser.unit;
+      }
+    } catch (err) {
+      alert('Lỗi lưu dữ liệu: ' + err.message);
+    }
+    return;
+  }
+
+  const record = {
     name: document.getElementById('f_name').value.trim(),
     dob: document.getElementById('f_dob').value,
     cccd: document.getElementById('f_cccd').value.trim(),
     unit: currentUser.unit,
-    createdBy: currentUser.username
+    createdBy: currentUser.username,
+    phone: document.getElementById('f_phone').value.trim(),
+    relative: document.getElementById('f_relative').value.trim(),
+    route: document.getElementById('f_route').value.trim(),
+    pickup: document.getElementById('f_pickup').value.trim(),
+    time: document.getElementById('f_time').value
   };
-  const record = currentTab === 'gift'
-    ? {
-        ...base,
-        note: document.getElementById('f_note').value.trim(),
-        bank: document.getElementById('f_bank').value.trim()
-      }
-    : {
-        ...base,
-        phone: document.getElementById('f_phone').value.trim(),
-        relative: document.getElementById('f_relative').value.trim(),
-        route: document.getElementById('f_route').value.trim(),
-        pickup: document.getElementById('f_pickup').value.trim(),
-        time: document.getElementById('f_time').value
-      };
 
   try {
-    await addRecordFB(currentTab, record);
+    await addRecordFB('trip', record);
     e.target.reset();
   } catch (err) {
     alert('Lỗi lưu dữ liệu: ' + err.message);
@@ -81,10 +143,11 @@ async function deleteRecord(id) {
 
 function getUnitRows() {
   if (!currentUser) return [];
-  const q = document.getElementById('searchInput').value.toLowerCase().trim();
-  return db[currentTab].filter(r =>
+  const searchEl = document.getElementById('searchInput');
+  const q = (searchEl ? searchEl.value : '').toLowerCase().trim();
+  return (db[currentTab] || []).filter(r =>
     r.unit === currentUser.unit &&
-    (!q || `${r.name} ${r.cccd}`.toLowerCase().includes(q))
+    (!q || `${r.name || ''} ${r.unit || ''} ${r.bank || ''} ${r.note || ''} ${r.cccd || ''}`.toLowerCase().includes(q))
   );
 }
 
@@ -92,32 +155,50 @@ function renderTable() {
   const head = document.getElementById('tableHead');
   const body = document.getElementById('tableBody');
   const rows = getUnitRows();
-  const dupCounts = getDuplicateCounts(db);
 
   if (currentTab === 'gift') {
-    head.innerHTML = `<tr><th>STT</th><th>Họ và tên</th><th>Ngày sinh</th><th>CCCD</th><th>Hoàn cảnh</th><th>STK Ngân hàng</th><th>Trạng thái</th><th></th></tr>`;
+    const giftDupCounts = getGiftDuplicateCounts();
+    head.innerHTML = `
+      <tr>
+        <th>Stt</th>
+        <th>Họ và tên</th>
+        <th>Đơn vị</th>
+        <th>Số tài khoản của cá nhân đoàn viên, tên ngân hàng</th>
+        <th>Tiêu chí 1</th>
+        <th>Tiêu chí 2</th>
+        <th>Tiêu chí 3</th>
+        <th>Tiêu chí đặc biệt khó khăn</th>
+        <th>Hoàn cảnh gia đình</th>
+        <th>Trạng thái</th>
+        <th></th>
+      </tr>
+    `;
     body.innerHTML = rows.map((r, i) => {
-      const isDup = dupCounts[dupKey(r)] > 1;
+      const isDup = giftDupCounts[getGiftDupKey(r)] > 1;
       return `<tr class="${isDup ? 'dup-row' : ''}">
         <td>${i + 1}</td>
         <td><strong>${escapeHtml(r.name)}</strong></td>
-        <td>${escapeHtml(r.dob)}</td>
-        <td>${escapeHtml(r.cccd)}</td>
-        <td>${escapeHtml(r.note || '-')}</td>
+        <td>${escapeHtml(r.unit || currentUser.unit)}</td>
         <td>${escapeHtml(r.bank || '-')}</td>
+        <td>${escapeHtml(formatCriteriaDisplay(r.criteria1))}</td>
+        <td>${escapeHtml(formatCriteriaDisplay(r.criteria2))}</td>
+        <td>${escapeHtml(formatCriteriaDisplay(r.criteria3))}</td>
+        <td>${escapeHtml(r.specialCriteria || '-')}</td>
+        <td>${escapeHtml(r.note || '-')}</td>
         <td>${isDup ? '<span class="badge badge-dup">⚠ Trùng lặp</span>' : '<span class="badge badge-ok">Hợp lệ</span>'}</td>
         <td><button type="button" class="btn-danger" onclick="deleteRecord('${r.id}')">Xóa</button></td>
       </tr>`;
-    }).join('') || '<tr><td colspan="8" style="text-align:center;color:#64748b;">Chưa có dữ liệu</td></tr>';
+    }).join('') || '<tr><td colspan="11" style="text-align:center;color:#64748b;">Chưa có dữ liệu</td></tr>';
   } else {
+    const dupCounts = getDuplicateCounts(db);
     head.innerHTML = `<tr><th>STT</th><th>Họ và tên</th><th>Ngày sinh</th><th>CCCD</th><th>SĐT</th><th>Người thân</th><th>Hành trình</th><th>Điểm đón</th><th>Trạng thái</th><th></th></tr>`;
     body.innerHTML = rows.map((r, i) => {
       const isDup = dupCounts[dupKey(r)] > 1;
       return `<tr class="${isDup ? 'dup-row' : ''}">
         <td>${i + 1}</td>
         <td><strong>${escapeHtml(r.name)}</strong></td>
-        <td>${escapeHtml(r.dob)}</td>
-        <td>${escapeHtml(r.cccd)}</td>
+        <td>${escapeHtml(r.dob || '-')}</td>
+        <td>${escapeHtml(r.cccd || '-')}</td>
         <td>${escapeHtml(r.phone || '-')}</td>
         <td>${escapeHtml(r.relative || '-')}</td>
         <td>${escapeHtml(r.route || '-')}</td>
@@ -132,19 +213,31 @@ function renderTable() {
 function renderAll() {
   if (!currentUser) return;
   const dupCounts = getDuplicateCounts(db);
-  const unitGift = db.gift.filter(r => r.unit === currentUser.unit);
-  const unitTrip = db.trip.filter(r => r.unit === currentUser.unit);
-  const unitDup = [...unitGift, ...unitTrip].filter(r => dupCounts[dupKey(r)] > 1).length;
+  const giftDupCounts = getGiftDuplicateCounts();
+  const unitGift = (db.gift || []).filter(r => r.unit === currentUser.unit);
+  const unitTrip = (db.trip || []).filter(r => r.unit === currentUser.unit);
+  const giftDup = unitGift.filter(r => giftDupCounts[getGiftDupKey(r)] > 1).length;
+  const tripDup = unitTrip.filter(r => dupCounts[dupKey(r)] > 1).length;
 
   document.getElementById('statGift').innerText = unitGift.length;
   document.getElementById('statTrip').innerText = unitTrip.length;
-  document.getElementById('statDup').innerText = unitDup;
+  document.getElementById('statDup').innerText = giftDup + tripDup;
   renderTable();
 }
 
 function downloadTemplate() {
   const sample = currentTab === 'gift'
-    ? [{ 'Họ và tên': 'Lê Văn Mẫu', 'Ngày sinh': '1992-08-15', 'Số CCCD': '048092009999', 'Hoàn cảnh': 'Khó khăn', 'STK Ngân hàng': '1122334455 - VCB' }]
+    ? [{
+        'Stt': 1,
+        'Họ và tên': 'Lê Văn Mẫu',
+        'Đơn vị': currentUser ? currentUser.unit : '',
+        'Số tài khoản của cá nhân đoàn viên, tên ngân hàng': '1122334455 - VCB',
+        'Tiêu chí 1': 'Có',
+        'Tiêu chí 2': '',
+        'Tiêu chí 3': '',
+        'Tiêu chí đặc biệt khó khăn': '',
+        'Hoàn cảnh gia đình': ''
+      }]
     : [{ 'Họ và tên': 'Lê Văn Mẫu', 'Ngày sinh': '1992-08-15', 'Số CCCD': '048092009999', 'SĐT': '0905999888', 'Người thân': '1 con', 'Hành trình': 'Huế - Quảng Trị', 'Điểm đón': 'Bến xe phía Bắc Huế', 'Thời gian': '2027-02-03 07:00' }];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sample), 'MauNhap');
@@ -162,24 +255,35 @@ function handleImportExcel(e) {
       const batch = [];
 
       rows.forEach(r => {
-        const base = {
-          name: String(r['Họ và tên'] || '').trim(),
-          dob: String(r['Ngày sinh'] || '').trim(),
-          cccd: String(r['Số CCCD'] || '').trim(),
-          unit: currentUser.unit,
-          createdBy: currentUser.username
-        };
-        if (!base.name || !base.cccd) return;
+        const name = String(r['Họ và tên'] || '').trim();
+        if (!name) return;
+
         if (currentTab === 'gift') {
-          batch.push({ ...base, note: r['Hoàn cảnh'] || '', bank: r['STK Ngân hàng'] || '' });
-        } else {
           batch.push({
-            ...base,
-            phone: r['SĐT'] || '',
-            relative: r['Người thân'] || '',
-            route: r['Hành trình'] || '',
-            pickup: r['Điểm đón'] || '',
-            time: r['Thời gian'] || ''
+            name,
+            unit: String(r['Đơn vị'] || currentUser.unit).trim(),
+            bank: String(r['Số tài khoản của cá nhân đoàn viên, tên ngân hàng'] || '').trim(),
+            criteria1: isCriteriaChecked(r['Tiêu chí 1']),
+            criteria2: isCriteriaChecked(r['Tiêu chí 2']),
+            criteria3: isCriteriaChecked(r['Tiêu chí 3']),
+            specialCriteria: String(r['Tiêu chí đặc biệt khó khăn'] || '').trim(),
+            note: String(r['Hoàn cảnh gia đình'] || '').trim(),
+            createdBy: currentUser.username
+          });
+        } else {
+          const cccd = String(r['Số CCCD'] || '').trim();
+          if (!cccd) return;
+          batch.push({
+            name,
+            dob: String(r['Ngày sinh'] || '').trim(),
+            cccd,
+            unit: currentUser.unit,
+            createdBy: currentUser.username,
+            phone: String(r['SĐT'] || '').trim(),
+            relative: String(r['Người thân'] || '').trim(),
+            route: String(r['Hành trình'] || '').trim(),
+            pickup: String(r['Điểm đón'] || '').trim(),
+            time: String(r['Thời gian'] || '').trim()
           });
         }
       });
@@ -200,8 +304,23 @@ function handleImportExcel(e) {
 }
 
 function exportExcel() {
+  const rows = getUnitRows();
+  const exportData = currentTab === 'gift'
+    ? rows.map((r, idx) => ({
+        'Stt': idx + 1,
+        'Họ và tên': r.name || '',
+        'Đơn vị': r.unit || currentUser.unit,
+        'Số tài khoản của cá nhân đoàn viên, tên ngân hàng': r.bank || '',
+        'Tiêu chí 1': isCriteriaChecked(r.criteria1) ? 'Có' : '',
+        'Tiêu chí 2': isCriteriaChecked(r.criteria2) ? 'Có' : '',
+        'Tiêu chí 3': isCriteriaChecked(r.criteria3) ? 'Có' : '',
+        'Tiêu chí đặc biệt khó khăn': r.specialCriteria || '',
+        'Hoàn cảnh gia đình': r.note || ''
+      }))
+    : rows;
+
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(getUnitRows()), 'DanhSach');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(exportData), 'DanhSach');
   const safeName = `${toAsciiSlug(currentUser.username) || 'DonVi'}_${currentTab}.xlsx`;
   XLSX.writeFile(wb, safeName);
 }
@@ -209,8 +328,11 @@ function exportExcel() {
 function openReportModal() {
   if (!currentUser) return;
   const rows = getUnitRows();
-  const dupCounts = getDuplicateCounts(db);
-  const dupCount = rows.filter(r => dupCounts[dupKey(r)] > 1).length;
+  const giftDupCounts = getGiftDuplicateCounts();
+  const tripDupCounts = getDuplicateCounts(db);
+  const dupCount = currentTab === 'gift'
+    ? rows.filter(r => giftDupCounts[getGiftDupKey(r)] > 1).length
+    : rows.filter(r => tripDupCounts[dupKey(r)] > 1).length;
   const progName = currentTab === 'gift' ? 'Tặng quà đoàn viên khó khăn' : 'Chuyến tàu, xe Công đoàn Xuân 2027';
 
   document.getElementById('reportUnitName').innerText = `Đơn vị: ${currentUser.unit}`;
@@ -220,7 +342,7 @@ function openReportModal() {
     <p>Đơn vị đã hoàn tất rà soát và kê khai danh sách chương trình <strong>${escapeHtml(progName)}</strong>:</p>
     <ul>
       <li>Tổng số đoàn viên đăng ký: <strong>${rows.length} trường hợp</strong></li>
-      <li>Số trường hợp cảnh báo trùng lặp (CCCD + Ngày sinh): <strong style="color:${dupCount > 0 ? '#dc2626' : '#059669'}">${dupCount} trường hợp</strong></li>
+      <li>Số trường hợp cảnh báo trùng lặp: <strong style="color:${dupCount > 0 ? '#dc2626' : '#059669'}">${dupCount} trường hợp</strong></li>
     </ul>
   `;
   document.getElementById('reportModal').classList.add('open');
@@ -228,6 +350,42 @@ function openReportModal() {
 
 function closeReportModal() {
   document.getElementById('reportModal').classList.remove('open');
+}
+
+function openChangePasswordModal() {
+  document.getElementById('oldPwdInput').value = '';
+  document.getElementById('newPwdInput').value = '';
+  document.getElementById('confirmPwdInput').value = '';
+  document.getElementById('pwdMsg').innerText = '';
+  document.getElementById('pwdModal').style.display = 'flex';
+}
+
+function closeChangePasswordModal() {
+  document.getElementById('pwdModal').style.display = 'none';
+}
+
+async function submitChangePassword() {
+  const oldPwd = document.getElementById('oldPwdInput').value;
+  const newPwd = document.getElementById('newPwdInput').value;
+  const confirmPwd = document.getElementById('confirmPwdInput').value;
+  const msgEl = document.getElementById('pwdMsg');
+
+  if (newPwd !== confirmPwd) {
+    msgEl.style.color = '#dc2626';
+    msgEl.innerText = 'Mật khẩu nhập lại không khớp.';
+    return;
+  }
+
+  const sessionUser = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+  if (!sessionUser) return;
+
+  const res = await changeAccountPasswordFB(sessionUser.username, oldPwd, newPwd);
+  msgEl.style.color = res.ok ? '#059669' : '#dc2626';
+  msgEl.innerText = res.message;
+
+  if (res.ok) {
+    setTimeout(() => closeChangePasswordModal(), 800);
+  }
 }
 
 function initChildParentSelector() {
