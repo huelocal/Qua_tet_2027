@@ -78,7 +78,7 @@
     <div class="card">
       <div class="toolbar">
         <h2 style="margin:0;">Danh sách đã kê khai</h2>
-        <input type="text" id="searchInput" placeholder="Tìm theo tên, CCCD..." oninput="renderTable()" />
+        <input type="text" id="searchInput" placeholder="Tìm theo tên, đơn vị, nội dung..." oninput="renderTable()" />
       </div>
       <div class="table-wrap">
         <table>
@@ -125,42 +125,5 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="data.js"></script>
   <script src="cdcs.js"></script>
-  <script>
-    function openChangePasswordModal() {
-      document.getElementById('oldPwdInput').value = '';
-      document.getElementById('newPwdInput').value = '';
-      document.getElementById('confirmPwdInput').value = '';
-      document.getElementById('pwdMsg').innerText = '';
-      document.getElementById('pwdModal').style.display = 'flex';
-    }
-
-    function closeChangePasswordModal() {
-      document.getElementById('pwdModal').style.display = 'none';
-    }
-
-    async function submitChangePassword() {
-      const oldPwd = document.getElementById('oldPwdInput').value;
-      const newPwd = document.getElementById('newPwdInput').value;
-      const confirmPwd = document.getElementById('confirmPwdInput').value;
-      const msgEl = document.getElementById('pwdMsg');
-
-      if (newPwd !== confirmPwd) {
-        msgEl.style.color = '#dc2626';
-        msgEl.innerText = 'Mật khẩu nhập lại không khớp.';
-        return;
-      }
-
-      const sessionUser = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
-      if (!sessionUser) return;
-
-      const res = await changeAccountPasswordFB(sessionUser.username, oldPwd, newPwd);
-      msgEl.style.color = res.ok ? '#059669' : '#dc2626';
-      msgEl.innerText = res.message;
-
-      if (res.ok) {
-        setTimeout(() => closeChangePasswordModal(), 800);
-      }
-    }
-  </script>
 </body>
 </html>
