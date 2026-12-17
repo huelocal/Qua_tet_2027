@@ -25,14 +25,14 @@
   </header>
 
   <div class="container">
-    <div class="card" id="parentSelectorCard" style="margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+    <div class="card" id="parentSelectorCard" style="margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; border-left:4px solid #dc2626;">
       <div>
-        <strong>Cơ Sở quản lý:</strong>
+        <strong>Cơ Sở quản lý <span style="color:#dc2626;">*</span>:</strong>
         <span id="currentParentLabel" style="color:#0f766e; font-weight:600;">Chưa chọn</span>
       </div>
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-        <select id="selectParentAccount" onchange="handleSelectParentAccount(this.value)">
-          <option value="">-- Chọn tài khoản Cơ sở --</option>
+        <select id="selectParentAccount" required onchange="handleSelectParentAccount(this.value)">
+          <option value="">-- Chọn tài khoản Cơ sở (Bắt buộc) --</option>
         </select>
         <span id="parentSaveStatus" style="font-size:13px;"></span>
       </div>
