@@ -26,59 +26,18 @@
 
   <div class="container">
     <div class="card" id="parentSelectorCard" style="margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
-  <div>
-    <strong>Cơ Sở quản lý:</strong>
-    <span id="currentParentLabel" style="color:#0f766e; font-weight:600;">Chưa chọn</span>
-  </div>
-  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-    <select id="selectParentAccount" onchange="handleSelectParentAccount(this.value)">
-      <option value="">-- Chọn tài khoản Cơ sở --</option>
-    </select>
-    <span id="parentSaveStatus" style="font-size:13px;"></span>
-  </div>
-</div>
+      <div>
+        <strong>Cơ Sở quản lý:</strong>
+        <span id="currentParentLabel" style="color:#0f766e; font-weight:600;">Chưa chọn</span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <select id="selectParentAccount" onchange="handleSelectParentAccount(this.value)">
+          <option value="">-- Chọn tài khoản Cơ sở --</option>
+        </select>
+        <span id="parentSaveStatus" style="font-size:13px;"></span>
+      </div>
+    </div>
 
-<script>
-  (function initChildParentSelector() {
-    const selectEl = document.getElementById('selectParentAccount');
-    const labelEl = document.getElementById('currentParentLabel');
-    if (!selectEl || typeof PARENT_ACCOUNTS === 'undefined') return;
-
-    PARENT_ACCOUNTS.forEach(p => {
-      const opt = document.createElement('option');
-      opt.value = p.username;
-      opt.textContent = p.fullName;
-      selectEl.appendChild(opt);
-    });
-
-    function syncUI() {
-      const sess = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
-      if (!sess) return;
-      const linked = getChildSelectedParent(sess.username);
-      selectEl.value = linked ? linked.username : '';
-      labelEl.innerText = linked ? linked.fullName : 'Chưa chọn';
-    }
-
-    subscribeParentAssignments(syncUI);
-    syncUI();
-  })();
-
-  async function handleSelectParentAccount(parentUsername) {
-    const statusEl = document.getElementById('parentSaveStatus');
-    const labelEl = document.getElementById('currentParentLabel');
-    const sess = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
-    if (!sess) return;
-
-    const res = await setChildParentFB(sess.username, parentUsername);
-    if (statusEl) {
-      statusEl.style.color = res.ok ? '#059669' : '#dc2626';
-      statusEl.innerText = res.ok ? 'Đã lưu' : res.message;
-    }
-    if (res.ok && labelEl && res.parent) {
-      labelEl.innerText = res.parent.fullName;
-    }
-  }
-</script>
     <div class="stats-grid">
       <div class="stat-card">
         <div class="label">Quà khó khăn (Đơn vị)</div>
@@ -146,62 +105,62 @@
     </div>
   </div>
 
+  <div id="pwdModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.5); z-index:999; align-items:center; justify-content:center; padding:16px;">
+    <div class="card" style="width:100%; max-width:420px; margin:0;">
+      <h3 style="margin-top:0;">Đổi mật khẩu tài khoản</h3>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <input type="password" id="oldPwdInput" placeholder="Mật khẩu hiện tại" />
+        <input type="password" id="newPwdInput" placeholder="Mật khẩu mới (tối thiểu 6 ký tự)" />
+        <input type="password" id="confirmPwdInput" placeholder="Nhập lại mật khẩu mới" />
+        <div id="pwdMsg" style="font-size:13px; color:#dc2626;"></div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+          <button type="button" class="btn-exit" onclick="closeChangePasswordModal()">Hủy</button>
+          <button type="button" class="btn-success" onclick="submitChangePassword()">Lưu mật khẩu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="data.js"></script>
   <script src="cdcs.js"></script>
-  <div id="pwdModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.5); z-index:999; align-items:center; justify-content:center; padding:16px;">
-  <div class="card" style="width:100%; max-width:420px; margin:0;">
-    <h3 style="margin-top:0;">Đổi mật khẩu tài khoản</h3>
-    <div style="display:flex; flex-direction:column; gap:10px;">
-      <input type="password" id="oldPwdInput" placeholder="Mật khẩu hiện tại" />
-      <input type="password" id="newPwdInput" placeholder="Mật khẩu mới (tối thiểu 6 ký tự)" />
-      <input type="password" id="confirmPwdInput" placeholder="Nhập lại mật khẩu mới" />
-      <div id="pwdMsg" style="font-size:13px; color:#dc2626;"></div>
-      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
-        <button type="button" class="btn-exit" onclick="closeChangePasswordModal()">Hủy</button>
-        <button type="button" class="btn-success" onclick="submitChangePassword()">Lưu mật khẩu</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<script>
-  function openChangePasswordModal() {
-    document.getElementById('oldPwdInput').value = '';
-    document.getElementById('newPwdInput').value = '';
-    document.getElementById('confirmPwdInput').value = '';
-    document.getElementById('pwdMsg').innerText = '';
-    document.getElementById('pwdModal').style.display = 'flex';
-  }
-
-  function closeChangePasswordModal() {
-    document.getElementById('pwdModal').style.display = 'none';
-  }
-
-  async function submitChangePassword() {
-    const oldPwd = document.getElementById('oldPwdInput').value;
-    const newPwd = document.getElementById('newPwdInput').value;
-    const confirmPwd = document.getElementById('confirmPwdInput').value;
-    const msgEl = document.getElementById('pwdMsg');
-
-    if (newPwd !== confirmPwd) {
-      msgEl.style.color = '#dc2626';
-      msgEl.innerText = 'Mật khẩu nhập lại không khớp.';
-      return;
+  <script>
+    function openChangePasswordModal() {
+      document.getElementById('oldPwdInput').value = '';
+      document.getElementById('newPwdInput').value = '';
+      document.getElementById('confirmPwdInput').value = '';
+      document.getElementById('pwdMsg').innerText = '';
+      document.getElementById('pwdModal').style.display = 'flex';
     }
 
-    const sessionUser = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
-    if (!sessionUser) return;
-
-    const res = await changeAccountPasswordFB(sessionUser.username, oldPwd, newPwd);
-    msgEl.style.color = res.ok ? '#059669' : '#dc2626';
-    msgEl.innerText = res.message;
-
-    if (res.ok) {
-      setTimeout(() => closeChangePasswordModal(), 800);
+    function closeChangePasswordModal() {
+      document.getElementById('pwdModal').style.display = 'none';
     }
-  }
-</script>
+
+    async function submitChangePassword() {
+      const oldPwd = document.getElementById('oldPwdInput').value;
+      const newPwd = document.getElementById('newPwdInput').value;
+      const confirmPwd = document.getElementById('confirmPwdInput').value;
+      const msgEl = document.getElementById('pwdMsg');
+
+      if (newPwd !== confirmPwd) {
+        msgEl.style.color = '#dc2626';
+        msgEl.innerText = 'Mật khẩu nhập lại không khớp.';
+        return;
+      }
+
+      const sessionUser = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+      if (!sessionUser) return;
+
+      const res = await changeAccountPasswordFB(sessionUser.username, oldPwd, newPwd);
+      msgEl.style.color = res.ok ? '#059669' : '#dc2626';
+      msgEl.innerText = res.message;
+
+      if (res.ok) {
+        setTimeout(() => closeChangePasswordModal(), 800);
+      }
+    }
+  </script>
 </body>
 </html>
