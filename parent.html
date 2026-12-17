@@ -20,9 +20,10 @@
       </div>
     </div>
     <div class="header-right">
-      <span class="user-pill" id="userBadge">Tài khoản</span>
-      <button type="button" class="btn-exit" onclick="logoutSystem()">Thoát</button>
-    </div>
+  <span class="user-pill" id="userBadge">Tài khoản</span>
+  <button type="button" class="btn-exit" onclick="openParentPasswordModal()">Đổi mật khẩu</button>
+  <button type="button" class="btn-exit" onclick="logoutSystem()">Thoát</button>
+</div>
   </header>
 
   <div class="container">
@@ -40,7 +41,7 @@
         <div class="value" id="statDup">0</div>
       </div>
       <div class="stat-card">
-        <div class="label">TK con đã liên kết</div>
+        <div class="label">TK đã liên kết</div>
         <div class="value" id="statUnits">0</div>
       </div>
     </div>
@@ -76,7 +77,21 @@
       </div>
     </div>
   </div>
-
+<div id="parentPwdModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); z-index:999; align-items:center; justify-content:center; padding:16px;">
+  <div class="card" style="width:100%; max-width:380px; background:#fff;">
+    <h3 style="margin-top:0;">Đổi mật khẩu tài khoản </h3>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <input id="oldPwdInput" type="password" placeholder="Mật khẩu hiện tại" />
+      <input id="newPwdInput" type="password" placeholder="Mật khẩu mới" />
+      <input id="confirmPwdInput" type="password" placeholder="Nhập lại mật khẩu mới" />
+      <div id="parentPwdMsg" style="font-size:13px; min-height:18px;"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+        <button type="button" onclick="closeParentPasswordModal()">Hủy</button>
+        <button type="button" onclick="submitParentPasswordChange()">Lưu mật khẩu</button>
+      </div>
+    </div>
+  </div>
+</div>
   <script src="data.js"></script>
   <script src="parent.js"></script>
 </body>
