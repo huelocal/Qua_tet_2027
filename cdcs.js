@@ -10,6 +10,35 @@ function switchTab(tab, btn) {
   renderAll();
 }
 
+function getActiveParentInfo() {
+  const selectEl = document.getElementById('selectParentAccount');
+  const selectedVal = selectEl ? selectEl.value.trim() : '';
+  if (selectedVal) {
+    const parents = typeof PARENT_ACCOUNTS !== 'undefined' && Array.isArray(PARENT_ACCOUNTS)
+      ? PARENT_ACCOUNTS
+      : [];
+    const found = parents.find(p => String(p.username).toUpperCase() === selectedVal.toUpperCase());
+    if (found) return found;
+  }
+  if (currentUser && typeof getChildSelectedParent === 'function') {
+    return getChildSelectedParent(currentUser.username) || null;
+  }
+  return null;
+}
+
+function ensureParentSelected() {
+  const parent = getActiveParentInfo();
+  if (!parent) {
+    alert('Vui lòng chọn "Cơ Sở quản lý" (tài khoản mẹ) ở phía trên trước khi lưu hoặc nhập dữ liệu!');
+    const selectEl = document.getElementById('selectParentAccount');
+    const cardEl = document.getElementById('parentSelectorCard');
+    if (cardEl) cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (selectEl) selectEl.focus();
+    return null;
+  }
+  return parent;
+}
+
 function renderForm() {
   const title = document.getElementById('formTitle');
   const container = document.getElementById('formFields');
@@ -92,6 +121,9 @@ async function handleAddRecord(e) {
   e.preventDefault();
   if (!currentUser) return;
 
+  const parent = ensureParentSelected();
+  if (!parent) return;
+
   if (currentTab === 'gift') {
     const record = {
       name: document.getElementById('f_name').value.trim(),
@@ -102,7 +134,9 @@ async function handleAddRecord(e) {
       criteria3: Boolean(document.getElementById('f_c3') && document.getElementById('f_c3').checked),
       specialCriteria: Boolean(document.getElementById('f_special') && document.getElementById('f_special').checked),
       note: document.getElementById('f_note').value.trim(),
-      createdBy: currentUser.username
+      createdBy: currentUser.username,
+      parentId: parent.username,
+      parentName: parent.fullName
     };
     try {
       await addRecordFB('gift', record);
@@ -122,6 +156,8 @@ async function handleAddRecord(e) {
     cccd: document.getElementById('f_cccd').value.trim(),
     unit: currentUser.unit,
     createdBy: currentUser.username,
+    parentId: parent.username,
+    parentName: parent.fullName,
     phone: document.getElementById('f_phone').value.trim(),
     relative: document.getElementById('f_relative').value.trim(),
     route: document.getElementById('f_route').value.trim(),
@@ -237,8 +273,8 @@ function downloadTemplate() {
         'Họ và tên': 'Lê Văn Mẫu',
         'Đơn vị': currentUser ? currentUser.unit : '',
         'Số tài khoản của cá nhân đoàn viên, tên ngân hàng': '1122334455 - VCB',
-        'Tiêu chí 1': 'Có',
-        'Tiêu chí 2': '',
+        'Tiêu chí 1': '',
+        'Tiêu chí 2': 'x',
         'Tiêu chí 3': '',
         'Tiêu chí đặc biệt khó khăn': '',
         'Hoàn cảnh gia đình': ''
@@ -252,6 +288,13 @@ function downloadTemplate() {
 function handleImportExcel(e) {
   const file = e.target.files[0];
   if (!file || !currentUser) return;
+
+  const parent = ensureParentSelected();
+  if (!parent) {
+    e.target.value = '';
+    return;
+  }
+
   const reader = new FileReader();
   reader.onload = async evt => {
     try {
@@ -273,7 +316,9 @@ function handleImportExcel(e) {
             criteria3: isCriteriaChecked(r['Tiêu chí 3']),
             specialCriteria: isCriteriaChecked(r['Tiêu chí đặc biệt khó khăn']),
             note: String(r['Hoàn cảnh gia đình'] || '').trim(),
-            createdBy: currentUser.username
+            createdBy: currentUser.username,
+            parentId: parent.username,
+            parentName: parent.fullName
           });
         } else {
           const cccd = String(r['Số CCCD'] || '').trim();
@@ -284,6 +329,8 @@ function handleImportExcel(e) {
             cccd,
             unit: currentUser.unit,
             createdBy: currentUser.username,
+            parentId: parent.username,
+            parentName: parent.fullName,
             phone: String(r['SĐT'] || '').trim(),
             relative: String(r['Người thân'] || '').trim(),
             route: String(r['Hành trình'] || '').trim(),
@@ -316,10 +363,10 @@ function exportExcel() {
         'Họ và tên': r.name || '',
         'Đơn vị': r.unit || currentUser.unit,
         'Số tài khoản của cá nhân đoàn viên, tên ngân hàng': r.bank || '',
-        'Tiêu chí 1': isCriteriaChecked(r.criteria1) ? 'Có' : '',
-        'Tiêu chí 2': isCriteriaChecked(r.criteria2) ? 'Có' : '',
-        'Tiêu chí 3': isCriteriaChecked(r.criteria3) ? 'Có' : '',
-        'Tiêu chí đặc biệt khó khăn': isCriteriaChecked(r.specialCriteria) ? 'Có' : '',
+        'Tiêu chí 1': isCriteriaChecked(r.criteria1) ? 'x' : '',
+        'Tiêu chí 2': isCriteriaChecked(r.criteria2) ? 'x' : '',
+        'Tiêu chí 3': isCriteriaChecked(r.criteria3) ? 'x' : '',
+        'Tiêu chí đặc biệt khó khăn': isCriteriaChecked(r.specialCriteria) ? 'x' : '',
         'Hoàn cảnh gia đình': r.note || ''
       }))
     : rows;
@@ -396,13 +443,14 @@ async function submitChangePassword() {
 function initChildParentSelector() {
   const selectEl = document.getElementById('selectParentAccount');
   const labelEl = document.getElementById('currentParentLabel');
+  const cardEl = document.getElementById('parentSelectorCard');
   if (!selectEl || !currentUser) return;
 
   const parents = typeof PARENT_ACCOUNTS !== 'undefined' && Array.isArray(PARENT_ACCOUNTS)
     ? PARENT_ACCOUNTS
     : [];
 
-  selectEl.innerHTML = '<option value="">-- Chọn tài khoản Cơ sở --</option>';
+  selectEl.innerHTML = '<option value="">-- Chọn tài khoản Cơ sở (Bắt buộc) --</option>';
   parents.forEach(p => {
     const opt = document.createElement('option');
     opt.value = p.username;
@@ -417,6 +465,10 @@ function initChildParentSelector() {
     selectEl.value = linked ? linked.username : '';
     if (labelEl) {
       labelEl.innerText = linked ? linked.fullName : 'Chưa chọn';
+      labelEl.style.color = linked ? '#0f766e' : '#dc2626';
+    }
+    if (cardEl) {
+      cardEl.style.borderLeftColor = linked ? '#059669' : '#dc2626';
     }
   }
 
@@ -429,14 +481,19 @@ function initChildParentSelector() {
 async function handleSelectParentAccount(parentUsername) {
   const statusEl = document.getElementById('parentSaveStatus');
   const labelEl = document.getElementById('currentParentLabel');
+  const cardEl = document.getElementById('parentSelectorCard');
   if (!currentUser) return;
 
   if (!parentUsername) {
     if (statusEl) {
-      statusEl.style.color = '#64748b';
-      statusEl.innerText = 'Chưa chọn tài khoản quản lý';
+      statusEl.style.color = '#dc2626';
+      statusEl.innerText = 'Bắt buộc phải chọn!';
     }
-    if (labelEl) labelEl.innerText = 'Chưa chọn';
+    if (labelEl) {
+      labelEl.innerText = 'Chưa chọn';
+      labelEl.style.color = '#dc2626';
+    }
+    if (cardEl) cardEl.style.borderLeftColor = '#dc2626';
     return;
   }
 
@@ -446,8 +503,12 @@ async function handleSelectParentAccount(parentUsername) {
       statusEl.style.color = res.ok ? '#059669' : '#dc2626';
       statusEl.innerText = res.ok ? 'Đã lưu' : res.message;
     }
-    if (res.ok && labelEl && res.parent) {
-      labelEl.innerText = res.parent.fullName;
+    if (res.ok && res.parent) {
+      if (labelEl) {
+        labelEl.innerText = res.parent.fullName;
+        labelEl.style.color = '#0f766e';
+      }
+      if (cardEl) cardEl.style.borderLeftColor = '#059669';
     }
   } catch (err) {
     if (statusEl) {
