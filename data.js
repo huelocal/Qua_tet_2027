@@ -675,6 +675,12 @@ function authenticateUser(username, password) {
   return userSession;
 }
 
+function getRoleRedirectPage(role) {
+  if (role === 'cdcs') return 'cdcs.html';
+  if (role === 'parent') return 'parent.html';
+  return 'thanhpho.html';
+}
+
 function requireAuth(expectedRole) {
   const raw = sessionStorage.getItem(SESSION_KEY);
   if (!raw) {
@@ -684,7 +690,7 @@ function requireAuth(expectedRole) {
   try {
     const user = JSON.parse(raw);
     if (expectedRole && user.role !== expectedRole) {
-      window.location.replace(user.role === 'cdcs' ? 'cdcs.html' : 'thanhpho.html');
+      window.location.replace(getRoleRedirectPage(user.role));
       return null;
     }
     return user;
@@ -791,6 +797,7 @@ function getDuplicateCounts(db) {
   });
   return counts;
 }
+
 // ===== PHÂN LUỒNG 9 TÀI KHOẢN MẸ & 499 TÀI KHOẢN CON =====
 const PARENT_ACCOUNTS = [
   { username: "TK_THUAN_HOA", password: '123456', role: 'parent', fullName: "Công đoàn Phường Thuận Hoá", unit: "Công đoàn Phường Thuận Hoá", group: "CĐ PHƯỜNG THUẬN HÓA" },
